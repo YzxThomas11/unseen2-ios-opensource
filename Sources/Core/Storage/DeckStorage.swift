@@ -71,7 +71,7 @@ actor SlideImageVault {
         for f in files { try? FileManager.default.removeItem(at: f) }
     }
 
-    func warmUp(urls: [String]) async {
+    func warmUp(_ urls: [String]) async {
         await withTaskGroup(of: Void.self) { group in
             for url in urls.prefix(8) {
                 group.addTask {
