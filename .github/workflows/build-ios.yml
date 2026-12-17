@@ -1,0 +1,50 @@
+name: Build UnseenStudio IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner label"
+        required: false
+        default: "macos-15-intel"
+  push:
+    branches: [main]
+
+jobs:
+  build-ipa:
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build Release app
+        run: |
+          xcodebuild \
+            -project UnseenStudio.xcodeproj \
+            -scheme UnseenStudio \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/UnseenStudio.app Payload/
+          zip -qr UnseenStudio-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UnseenStudio-unsigned
+          path: UnseenStudio-unsigned.ipa
+          retention-days: 30
