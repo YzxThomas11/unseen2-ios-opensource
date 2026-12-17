@@ -71,6 +71,16 @@ actor SlideImageVault {
         for f in files { try? FileManager.default.removeItem(at: f) }
     }
 
+    func warmUp(urls: [String]) async {
+        await withTaskGroup(of: Void.self) { group in
+            for url in urls.prefix(8) {
+                group.addTask {
+                    _ = try? await self.image(for: url)
+                }
+            }
+        }
+    }
+
     private func sha256Hex(_ text: String) -> String {
         let digest = SHA256.hash(data: Data(text.utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
